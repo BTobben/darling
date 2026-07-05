@@ -180,3 +180,5 @@ add_subdirectory(MediaPlayer)
 add_subdirectory(CoreHaptics)
 add_subdirectory(CoreML)
 add_subdirectory(LocalAuthenticationEmbeddedUI)
+
+add_subdirectory(QuickLookUI)
