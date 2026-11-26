@@ -1,0 +1,40 @@
+From cd9502afb1431427e65bdcd84bb1a2b7408408da Mon Sep 17 00:00:00 2001
+From: Bryan T <bfbtobben@gmail.com>
+Date: Sat, 11 Jul 2026 15:05:44 +0200
+Subject: [PATCH] WIP: preserve local Electron compatibility experiments
+
+---
+ IOKitLib.c | 9 +++++++++
+ IOKitLib.h | 2 ++
+ 2 files changed, 11 insertions(+)
+
+diff --git a/IOKitLib.c b/IOKitLib.c
+index 81ed8f7470963f111af299c36410223fd3843c93..6615e64d0473878324db158b9edea741a220a16c 100644
+--- a/IOKitLib.c
++++ b/IOKitLib.c
+@@ -3375,3 +3375,12 @@ void ev_unlock(OSSpinLock * l)
+ {
+     OSSpinLockUnlock(l);
+ }
++
++/*
++ * macOS 12+ compatibility.
++ * kIOMainPortDefault is the modern default IOKit main port constant.
++ * It is effectively the same default/null mach port value used by
++ * kIOMasterPortDefault-era callers.
++ */
++__attribute__((visibility("default"), used)) const mach_port_t kIOMainPortDefault = MACH_PORT_NULL;
++
+diff --git a/IOKitLib.h b/IOKitLib.h
+index ffdf1f480e7d3e9a3e3a14f6af845aec60c2f9e7..9cae9fec9e1f2e76db9dedb9f7fd631f3fc172bd 100644
+--- a/IOKitLib.h
++++ b/IOKitLib.h
+@@ -102,6 +102,8 @@ typedef void
+ extern
+ const mach_port_t kIOMasterPortDefault;
+ 
++extern const mach_port_t kIOMainPortDefault;
++
+ /*! @function IOMasterPort
+     @abstract Returns the mach port used to initiate communication with IOKit.
+     @discussion Functions that don't specify an existing object require the IOKit master port to be passed. This function obtains that port.

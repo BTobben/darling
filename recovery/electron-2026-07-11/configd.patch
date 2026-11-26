@@ -1,0 +1,83 @@
+From 68906b10297916c676338c4721cd29acb2a53ba4 Mon Sep 17 00:00:00 2001
+From: Bryan T <bfbtobben@gmail.com>
+Date: Sat, 11 Jul 2026 15:05:44 +0200
+Subject: [PATCH] WIP: preserve local Electron compatibility experiments
+
+---
+ SystemConfiguration.fproj/CMakeLists.txt      |  1 +
+ .../SCCodexCompatibility.c                    | 54 +++++++++++++++++++
+ 2 files changed, 55 insertions(+)
+ create mode 100644 SystemConfiguration.fproj/SCCodexCompatibility.c
+
+diff --git a/SystemConfiguration.fproj/CMakeLists.txt b/SystemConfiguration.fproj/CMakeLists.txt
+index eef0df1162251c2e296a34958a2ff489186818e9..12b868773a983eb0afa5ca43390e0ec0de8a8853 100644
+--- a/SystemConfiguration.fproj/CMakeLists.txt
++++ b/SystemConfiguration.fproj/CMakeLists.txt
+@@ -110,6 +110,7 @@ add_framework(SystemConfiguration
+ 	FAT
+ 	CURRENT_VERSION
+ 	SOURCES
++        SCCodexCompatibility.c
+ 		${sc_sources}
+ 	VERSION ${FRAMEWORK_VERSION}
+ 	DEPENDENCIES
+diff --git a/SystemConfiguration.fproj/SCCodexCompatibility.c b/SystemConfiguration.fproj/SCCodexCompatibility.c
+new file mode 100644
+index 0000000000000000000000000000000000000000..21c1e1af32db787a5e94ca45134204d4c814242a
+--- /dev/null
++++ b/SystemConfiguration.fproj/SCCodexCompatibility.c
+@@ -0,0 +1,54 @@
++#include <CoreFoundation/CoreFoundation.h>
++#include <sys/types.h>
++
++/*
++ * Temporary Darling/Codex experiment.
++ * Minimal ABI-compatible SystemConfiguration shims for Chromium/Electron.
++ */
++
++#define SC_COMPAT_EXPORT __attribute__((visibility("default")))
++
++typedef const struct __SCDynamicStore *SCDynamicStoreRef;
++typedef const struct __SCNetworkReachability *SCNetworkReachabilityRef;
++typedef const struct __SCNetworkInterface *SCNetworkInterfaceRef;
++
++SC_COMPAT_EXPORT int SCError(void) {
++    return 0;
++}
++
++SC_COMPAT_EXPORT const char *SCErrorString(int status) {
++    switch (status) {
++        case 0:
++            return "No error";
++        default:
++            return "SystemConfiguration error";
++    }
++}
++
++SC_COMPAT_EXPORT CFRunLoopSourceRef SCDynamicStoreCreateRunLoopSource(
++    CFAllocatorRef allocator,
++    SCDynamicStoreRef store,
++    CFIndex order
++) {
++    return NULL;
++}
++
++SC_COMPAT_EXPORT CFStringRef SCDynamicStoreKeyCreateProxies(CFAllocatorRef allocator) {
++    return CFStringCreateWithCString(
++        allocator,
++        "State:/Network/Global/Proxies",
++        kCFStringEncodingUTF8
++    );
++}
++
++SC_COMPAT_EXPORT CFArrayRef SCNetworkInterfaceCopyAll(void) {
++    return CFArrayCreate(NULL, NULL, 0, &kCFTypeArrayCallBacks);
++}
++
++SC_COMPAT_EXPORT CFStringRef SCNetworkInterfaceGetBSDName(SCNetworkInterfaceRef interface) {
++    return NULL;
++}
++
++SC_COMPAT_EXPORT CFStringRef SCNetworkInterfaceGetHardwareAddressString(SCNetworkInterfaceRef interface) {
++    return NULL;
++}

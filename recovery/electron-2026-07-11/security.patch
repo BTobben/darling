@@ -1,0 +1,52 @@
+From b80254f858345eb27d9903ed4f3872193f42bd7c Mon Sep 17 00:00:00 2001
+From: Bryan T <bfbtobben@gmail.com>
+Date: Sat, 11 Jul 2026 15:05:45 +0200
+Subject: [PATCH] WIP: preserve local Electron compatibility experiments
+
+---
+ OSX/CMakeLists.txt                 |  2 ++
+ OSX/sec/Security/SecExports.exp-in |  1 +
+ OSX/sec/Security/SecFramework.c    | 14 ++++++++++++++
+ 3 files changed, 17 insertions(+)
+
+diff --git a/OSX/CMakeLists.txt b/OSX/CMakeLists.txt
+index 6d257decbcc453d959e50046c09142d2625b53e1..20ea09c98cb5362211e3fec19658c47a9448c258 100644
+--- a/OSX/CMakeLists.txt
++++ b/OSX/CMakeLists.txt
+@@ -356,3 +356,5 @@ set_target_properties(csparser PROPERTIES
+ 	PREFIX ""
+ 	SUFFIX ".bundle"
+ )
++
++
+diff --git a/OSX/sec/Security/SecExports.exp-in b/OSX/sec/Security/SecExports.exp-in
+index 116367ddc84a63cfa73b717560fffc082eb2a0e7..c8ea2858311739be9e703c31f751fc096813bfdc 100644
+--- a/OSX/sec/Security/SecExports.exp-in
++++ b/OSX/sec/Security/SecExports.exp-in
+@@ -1888,3 +1888,4 @@ _sec_experiment_set_sampling_disabled
+ _SSLCiphersuiteGroupToCiphersuiteList
+ _SSLCiphersuiteMaximumTLSVersion
+ _SSLCiphersuiteMinimumTLSVersion
++_SecTrustCopyCertificateChain
+diff --git a/OSX/sec/Security/SecFramework.c b/OSX/sec/Security/SecFramework.c
+index 909ec7f9dba5b5eea7cc20be011c62c6d1553e49..c27d46430f4b67acd69985e093f71ee105f878cc 100644
+--- a/OSX/sec/Security/SecFramework.c
++++ b/OSX/sec/Security/SecFramework.c
+@@ -54,3 +54,17 @@ CFStringRef SecFrameworkCopyLocalizedString(CFStringRef key,
+ 
+     return CFRetainSafe(key);
+ }
++
++/* Codex_SecTrustCopyCertificateChain_Compatibility
++ * Temporary Darling/Codex experiment.
++ * macOS 12-era Security API shim for Chromium/Electron.
++ */
++#include <CoreFoundation/CoreFoundation.h>
++
++CFArrayRef SecTrustCopyCertificateChain(const void *trust)
++    __attribute__((used, visibility("default")));
++
++CFArrayRef SecTrustCopyCertificateChain(const void *trust) {
++    return CFArrayCreate(kCFAllocatorDefault, NULL, 0, &kCFTypeArrayCallBacks);
++}
++

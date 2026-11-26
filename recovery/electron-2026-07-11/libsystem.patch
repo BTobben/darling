@@ -1,0 +1,254 @@
+From 1268a33c57308038b7b08612e6376cbf9458360c Mon Sep 17 00:00:00 2001
+From: Bryan T <bfbtobben@gmail.com>
+Date: Sat, 11 Jul 2026 15:05:45 +0200
+Subject: [PATCH] WIP: preserve local Electron compatibility experiments
+
+---
+ CMakeLists.txt                     |   3 +
+ CodexAtomicCompatibility.c         | 128 +++++++++++++++++++++++++++++
+ CodexResponsibilityCompatibility.c |  24 ++++++
+ CodexSandboxCompatibility.c        |  55 +++++++++++++
+ 4 files changed, 210 insertions(+)
+ create mode 100644 CodexAtomicCompatibility.c
+ create mode 100644 CodexResponsibilityCompatibility.c
+ create mode 100644 CodexSandboxCompatibility.c
+
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 1bc702c87d25f29c10d06ad5277b302c771596d1..d265b3ced0714579692ee4565a7ce50ddf28c793 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -32,6 +32,9 @@ set(DYLIB_INSTALL_NAME "/usr/lib/libSystem.B.dylib")
+ set(DYLIB_CURRENT_VERSION "1281.0.0")
+ add_circular(system FAT
+ 	SOURCES
++        CodexSandboxCompatibility.c
++        CodexResponsibilityCompatibility.c
++        CodexAtomicCompatibility.c
+ 		${libsystem_sources}
+ 	OBJECTS
+ 		$<TARGET_OBJECTS:kqueue>
+diff --git a/CodexAtomicCompatibility.c b/CodexAtomicCompatibility.c
+new file mode 100644
+index 0000000000000000000000000000000000000000..1edac0e173488534f5a4de00e74c88208a470748
+--- /dev/null
++++ b/CodexAtomicCompatibility.c
+@@ -0,0 +1,128 @@
++#include <stddef.h>
++#include <stdbool.h>
++
++/*
++ * Temporary Darling/Codex experiment.
++ * Minimal ABI-compatible generic libatomic shims for Chromium/Electron.
++ * These are conservative byte-copy fallbacks, not a complete atomic runtime.
++ */
++
++#define ATOMIC_COMPAT_EXPORT __attribute__((visibility("default")))
++
++static void atomic_barrier(void) {
++    __sync_synchronize();
++}
++
++static void atomic_copy_to_volatile(volatile void *dst, const void *src, size_t size) {
++    volatile unsigned char *d = (volatile unsigned char *)dst;
++    const unsigned char *s = (const unsigned char *)src;
++
++    for (size_t i = 0; i < size; i++) {
++        d[i] = s[i];
++    }
++}
++
++static void atomic_copy_from_volatile(void *dst, const volatile void *src, size_t size) {
++    unsigned char *d = (unsigned char *)dst;
++    const volatile unsigned char *s = (const volatile unsigned char *)src;
++
++    for (size_t i = 0; i < size; i++) {
++        d[i] = s[i];
++    }
++}
++
++ATOMIC_COMPAT_EXPORT void darling_atomic_store(
++    size_t size,
++    volatile void *ptr,
++    void *val,
++    int memorder
++) __asm__("___atomic_store");
++
++ATOMIC_COMPAT_EXPORT void darling_atomic_store(
++    size_t size,
++    volatile void *ptr,
++    void *val,
++    int memorder
++) {
++    atomic_barrier();
++    atomic_copy_to_volatile(ptr, val, size);
++    atomic_barrier();
++}
++
++ATOMIC_COMPAT_EXPORT void darling_atomic_load(
++    size_t size,
++    const volatile void *ptr,
++    void *ret,
++    int memorder
++) __asm__("___atomic_load");
++
++ATOMIC_COMPAT_EXPORT void darling_atomic_load(
++    size_t size,
++    const volatile void *ptr,
++    void *ret,
++    int memorder
++) {
++    atomic_barrier();
++    atomic_copy_from_volatile(ret, ptr, size);
++    atomic_barrier();
++}
++
++ATOMIC_COMPAT_EXPORT void darling_atomic_exchange(
++    size_t size,
++    volatile void *ptr,
++    void *val,
++    void *ret,
++    int memorder
++) __asm__("___atomic_exchange");
++
++ATOMIC_COMPAT_EXPORT void darling_atomic_exchange(
++    size_t size,
++    volatile void *ptr,
++    void *val,
++    void *ret,
++    int memorder
++) {
++    atomic_barrier();
++    atomic_copy_from_volatile(ret, ptr, size);
++    atomic_copy_to_volatile(ptr, val, size);
++    atomic_barrier();
++}
++
++ATOMIC_COMPAT_EXPORT bool darling_atomic_compare_exchange(
++    size_t size,
++    volatile void *ptr,
++    void *expected,
++    void *desired,
++    int success_memorder,
++    int failure_memorder
++) __asm__("___atomic_compare_exchange");
++
++ATOMIC_COMPAT_EXPORT bool darling_atomic_compare_exchange(
++    size_t size,
++    volatile void *ptr,
++    void *expected,
++    void *desired,
++    int success_memorder,
++    int failure_memorder
++) {
++    unsigned char current[64];
++
++    if (size > sizeof(current)) {
++        return false;
++    }
++
++    atomic_barrier();
++    atomic_copy_from_volatile(current, ptr, size);
++
++    for (size_t i = 0; i < size; i++) {
++        if (current[i] != ((unsigned char *)expected)[i]) {
++            atomic_copy_to_volatile(expected, current, size);
++            atomic_barrier();
++            return false;
++        }
++    }
++
++    atomic_copy_to_volatile(ptr, desired, size);
++    atomic_barrier();
++    return true;
++}
+diff --git a/CodexResponsibilityCompatibility.c b/CodexResponsibilityCompatibility.c
+new file mode 100644
+index 0000000000000000000000000000000000000000..6f04b7edb6188a2f0c625ca3e55a12d45269b1de
+--- /dev/null
++++ b/CodexResponsibilityCompatibility.c
+@@ -0,0 +1,24 @@
++#include <stddef.h>
++
++/*
++ * Temporary Darling/Codex experiment.
++ * Minimal private libSystem responsibility shims for Chromium/Electron.
++ */
++
++#define LIBSYSTEM_COMPAT_EXPORT __attribute__((visibility("default")))
++
++/*
++ * Private Apple symbol. Electron/Chromium only needs it to link here.
++ * Return 0 so posix_spawn attribute preparation can continue.
++ */
++LIBSYSTEM_COMPAT_EXPORT int responsibility_spawnattrs_setdisclaim(void *attrs, int disclaim) {
++    return 0;
++}
++
++/*
++ * Private Apple symbol. Return the queried pid as its own responsible pid.
++ * This is enough for link/runtime fallback behavior.
++ */
++LIBSYSTEM_COMPAT_EXPORT int responsibility_get_pid_responsible_for_pid(int pid) {
++    return pid;
++}
+diff --git a/CodexSandboxCompatibility.c b/CodexSandboxCompatibility.c
+new file mode 100644
+index 0000000000000000000000000000000000000000..896af339a986f8d197e6ca72df42dd3706d1af82
+--- /dev/null
++++ b/CodexSandboxCompatibility.c
+@@ -0,0 +1,55 @@
++#include <stdint.h>
++#include <stddef.h>
++#include <stdlib.h>
++#include <string.h>
++#include <stdarg.h>
++#include <sys/types.h>
++
++/*
++ * Temporary Darling/Codex experiment.
++ * Minimal private libSystem sandbox shims for Chromium/Electron.
++ */
++
++#define LIBSYSTEM_COMPAT_EXPORT __attribute__((visibility("default")))
++
++static char *codex_empty_sandbox_token(void) {
++    char *token = (char *)malloc(1);
++    if (token) {
++        token[0] = '\0';
++    }
++    return token;
++}
++
++LIBSYSTEM_COMPAT_EXPORT int sandbox_check(pid_t pid, const char *operation, int type, ...) {
++    return 0;
++}
++
++LIBSYSTEM_COMPAT_EXPORT void sandbox_free_error(char *errorbuf) {
++    if (errorbuf) {
++        free(errorbuf);
++    }
++}
++
++LIBSYSTEM_COMPAT_EXPORT char *sandbox_extension_issue_file(
++    const char *extension_class,
++    const char *path,
++    uint64_t flags
++) {
++    return codex_empty_sandbox_token();
++}
++
++LIBSYSTEM_COMPAT_EXPORT int64_t sandbox_extension_consume(const char *extension_token) {
++    return 1;
++}
++
++LIBSYSTEM_COMPAT_EXPORT int sandbox_extension_release(int64_t handle) {
++    return 0;
++}
++
++LIBSYSTEM_COMPAT_EXPORT int sandbox_extension_update_file(
++    const char *extension_class,
++    const char *path,
++    uint64_t flags
++) {
++    return 0;
++}

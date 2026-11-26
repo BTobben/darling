@@ -1,0 +1,549 @@
+From 4f04ddd074a7fcdf4eb35957ee9165df4a692ea1 Mon Sep 17 00:00:00 2001
+From: Bryan T <bfbtobben@gmail.com>
+Date: Sat, 11 Jul 2026 15:05:45 +0200
+Subject: [PATCH] WIP: preserve local Electron compatibility experiments
+
+---
+ CMakeLists.txt                                | 11 +++++
+ include/Metal/MTLArgumentDescriptor.h         | 28 +++++++++++++
+ include/Metal/MTLBlitPassDescriptor.h         | 10 +++++
+ include/Metal/MTLCaptureDescriptor.h          |  9 ++++
+ include/Metal/MTLCommandQueueDescriptor.h     |  9 ++++
+ include/Metal/MTLCommonCounters.h             | 12 ++++++
+ .../Metal/MTLCounterSampleBufferDescriptor.h  |  9 ++++
+ include/Metal/MTLFunctionConstantValues.h     |  9 ++++
+ .../MTLIndirectCommandBufferDescriptor.h      |  9 ++++
+ include/Metal/MTLLogStateDescriptor.h         |  9 ++++
+ include/Metal/MTLVertexAttributeDescriptor.h  |  9 ++++
+ .../Metal/MTLVertexBufferLayoutDescriptor.h   |  9 ++++
+ include/Metal/Metal.h                         | 19 +++++++++
+ src/Metal/MTLArgumentDescriptor.mm            | 41 +++++++++++++++++++
+ src/Metal/MTLBlitPassDescriptor.mm            | 15 +++++++
+ src/Metal/MTLCaptureDescriptor.mm             | 10 +++++
+ src/Metal/MTLCommandQueueDescriptor.mm        | 10 +++++
+ src/Metal/MTLCommonCounters.mm                | 17 ++++++++
+ src/Metal/MTLCounterSampleBufferDescriptor.mm | 10 +++++
+ src/Metal/MTLFunctionConstantValues.mm        | 10 +++++
+ .../MTLIndirectCommandBufferDescriptor.mm     | 10 +++++
+ src/Metal/MTLLogStateDescriptor.mm            | 10 +++++
+ src/Metal/MTLVertexAttributeDescriptor.mm     | 10 +++++
+ src/Metal/MTLVertexBufferLayoutDescriptor.mm  | 10 +++++
+ src/Metal/Metal.mm                            | 15 +++++++
+ 25 files changed, 320 insertions(+)
+ create mode 100644 include/Metal/MTLArgumentDescriptor.h
+ create mode 100644 include/Metal/MTLBlitPassDescriptor.h
+ create mode 100644 include/Metal/MTLCaptureDescriptor.h
+ create mode 100644 include/Metal/MTLCommandQueueDescriptor.h
+ create mode 100644 include/Metal/MTLCommonCounters.h
+ create mode 100644 include/Metal/MTLCounterSampleBufferDescriptor.h
+ create mode 100644 include/Metal/MTLFunctionConstantValues.h
+ create mode 100644 include/Metal/MTLIndirectCommandBufferDescriptor.h
+ create mode 100644 include/Metal/MTLLogStateDescriptor.h
+ create mode 100644 include/Metal/MTLVertexAttributeDescriptor.h
+ create mode 100644 include/Metal/MTLVertexBufferLayoutDescriptor.h
+ create mode 100644 src/Metal/MTLArgumentDescriptor.mm
+ create mode 100644 src/Metal/MTLBlitPassDescriptor.mm
+ create mode 100644 src/Metal/MTLCaptureDescriptor.mm
+ create mode 100644 src/Metal/MTLCommandQueueDescriptor.mm
+ create mode 100644 src/Metal/MTLCommonCounters.mm
+ create mode 100644 src/Metal/MTLCounterSampleBufferDescriptor.mm
+ create mode 100644 src/Metal/MTLFunctionConstantValues.mm
+ create mode 100644 src/Metal/MTLIndirectCommandBufferDescriptor.mm
+ create mode 100644 src/Metal/MTLLogStateDescriptor.mm
+ create mode 100644 src/Metal/MTLVertexAttributeDescriptor.mm
+ create mode 100644 src/Metal/MTLVertexBufferLayoutDescriptor.mm
+
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 431f29afd613121fb76d9a3eed44505279f75340..649c2b166e07a60c9b40bf44636227fc7350a051 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -42,6 +42,17 @@ add_framework(Metal
+ 	SOURCES
+ 		src/Metal/Metal.mm
+ 		src/Metal/MTLBuffer.mm
++		src/Metal/MTLCommonCounters.mm
++		src/Metal/MTLArgumentDescriptor.mm
++		src/Metal/MTLBlitPassDescriptor.mm
++		src/Metal/MTLCaptureDescriptor.mm
++		src/Metal/MTLCommandQueueDescriptor.mm
++		src/Metal/MTLCounterSampleBufferDescriptor.mm
++		src/Metal/MTLFunctionConstantValues.mm
++		src/Metal/MTLIndirectCommandBufferDescriptor.mm
++		src/Metal/MTLLogStateDescriptor.mm
++		src/Metal/MTLVertexAttributeDescriptor.mm
++		src/Metal/MTLVertexBufferLayoutDescriptor.mm
+ 		src/Metal/MTLCaptureManager.mm
+ 		src/Metal/MTLCommandBuffer.mm
+ 		src/Metal/MTLCommandQueue.mm
+diff --git a/include/Metal/MTLArgumentDescriptor.h b/include/Metal/MTLArgumentDescriptor.h
+new file mode 100644
+index 0000000000000000000000000000000000000000..d813b6870e361460196216a77dfafded86c65021
+--- /dev/null
++++ b/include/Metal/MTLArgumentDescriptor.h
+@@ -0,0 +1,28 @@
++#import <Foundation/Foundation.h>
++#import <Metal/MTLTypes.h>
++
++/*
++ * Temporary Darling/Codex experiment.
++ * Minimal ABI-compatible MTLArgumentDescriptor declaration.
++ */
++
++@interface MTLArgumentDescriptor : NSObject {
++@private
++    NSUInteger _dataType;
++    NSUInteger _index;
++    NSUInteger _arrayLength;
++    NSUInteger _access;
++    NSUInteger _textureType;
++    NSUInteger _constantBlockAlignment;
++}
++
+++ (instancetype)argumentDescriptor;
++
++@property (nonatomic) NSUInteger dataType;
++@property (nonatomic) NSUInteger index;
++@property (nonatomic) NSUInteger arrayLength;
++@property (nonatomic) NSUInteger access;
++@property (nonatomic) NSUInteger textureType;
++@property (nonatomic) NSUInteger constantBlockAlignment;
++
++@end
+diff --git a/include/Metal/MTLBlitPassDescriptor.h b/include/Metal/MTLBlitPassDescriptor.h
+new file mode 100644
+index 0000000000000000000000000000000000000000..574b3eecd28b5566fb9b44db57a3c336ad1318ca
+--- /dev/null
++++ b/include/Metal/MTLBlitPassDescriptor.h
+@@ -0,0 +1,10 @@
++#import <Foundation/Foundation.h>
++
++/*
++ * Temporary Darling/Codex experiment.
++ * Minimal ABI-compatible MTLBlitPassDescriptor declaration.
++ */
++
++@interface MTLBlitPassDescriptor : NSObject
+++ (instancetype)blitPassDescriptor;
++@end
+diff --git a/include/Metal/MTLCaptureDescriptor.h b/include/Metal/MTLCaptureDescriptor.h
+new file mode 100644
+index 0000000000000000000000000000000000000000..3b92f9564d1dce65ecdb219dcc064d29eff600c3
+--- /dev/null
++++ b/include/Metal/MTLCaptureDescriptor.h
+@@ -0,0 +1,9 @@
++#import <Foundation/Foundation.h>
++
++/*
++ * Temporary Darling/Codex experiment.
++ * Minimal ABI-compatible MTLCaptureDescriptor declaration.
++ */
++
++@interface MTLCaptureDescriptor : NSObject
++@end
+diff --git a/include/Metal/MTLCommandQueueDescriptor.h b/include/Metal/MTLCommandQueueDescriptor.h
+new file mode 100644
+index 0000000000000000000000000000000000000000..32a2c2bdc17d38eba154a57601133c7e7fa7efe7
+--- /dev/null
++++ b/include/Metal/MTLCommandQueueDescriptor.h
+@@ -0,0 +1,9 @@
++#import <Foundation/Foundation.h>
++
++/*
++ * Temporary Darling/Codex experiment.
++ * Minimal ABI-compatible MTLCommandQueueDescriptor declaration.
++ */
++
++@interface MTLCommandQueueDescriptor : NSObject
++@end
+diff --git a/include/Metal/MTLCommonCounters.h b/include/Metal/MTLCommonCounters.h
+new file mode 100644
+index 0000000000000000000000000000000000000000..f4c8a6d3dfb2c1017e67d6f2b39252fdfdd97cf1
+--- /dev/null
++++ b/include/Metal/MTLCommonCounters.h
+@@ -0,0 +1,12 @@
++#import <Foundation/Foundation.h>
++
++/*
++ * Temporary Darling/Codex experiment.
++ * Minimal ABI constants for Metal common counters.
++ */
++
++typedef NSString * MTLCommonCounterSet;
++typedef NSString * MTLCommonCounter;
++
++extern NSString * MTLCommonCounterSetTimestamp;
++extern NSString * MTLCommonCounterTimestamp;
+diff --git a/include/Metal/MTLCounterSampleBufferDescriptor.h b/include/Metal/MTLCounterSampleBufferDescriptor.h
+new file mode 100644
+index 0000000000000000000000000000000000000000..dc397087bb035a0576e7a47b049f19b62d573b0f
+--- /dev/null
++++ b/include/Metal/MTLCounterSampleBufferDescriptor.h
+@@ -0,0 +1,9 @@
++#import <Foundation/Foundation.h>
++
++/*
++ * Temporary Darling/Codex experiment.
++ * Minimal ABI-compatible MTLCounterSampleBufferDescriptor declaration.
++ */
++
++@interface MTLCounterSampleBufferDescriptor : NSObject
++@end
+diff --git a/include/Metal/MTLFunctionConstantValues.h b/include/Metal/MTLFunctionConstantValues.h
+new file mode 100644
+index 0000000000000000000000000000000000000000..12e24ecdeff4c83b547089e7ebe2808d4b4c10a1
+--- /dev/null
++++ b/include/Metal/MTLFunctionConstantValues.h
+@@ -0,0 +1,9 @@
++#import <Foundation/Foundation.h>
++
++/*
++ * Temporary Darling/Codex experiment.
++ * Minimal ABI-compatible MTLFunctionConstantValues declaration.
++ */
++
++@interface MTLFunctionConstantValues : NSObject
++@end
+diff --git a/include/Metal/MTLIndirectCommandBufferDescriptor.h b/include/Metal/MTLIndirectCommandBufferDescriptor.h
+new file mode 100644
+index 0000000000000000000000000000000000000000..e78ff1d522429fbe0c9e693c17d9ed98fd6496dd
+--- /dev/null
++++ b/include/Metal/MTLIndirectCommandBufferDescriptor.h
+@@ -0,0 +1,9 @@
++#import <Foundation/Foundation.h>
++
++/*
++ * Temporary Darling/Codex experiment.
++ * Minimal ABI-compatible MTLIndirectCommandBufferDescriptor declaration.
++ */
++
++@interface MTLIndirectCommandBufferDescriptor : NSObject
++@end
+diff --git a/include/Metal/MTLLogStateDescriptor.h b/include/Metal/MTLLogStateDescriptor.h
+new file mode 100644
+index 0000000000000000000000000000000000000000..866674f20bd667292a8a222c7ded2a84a2bd54ed
+--- /dev/null
++++ b/include/Metal/MTLLogStateDescriptor.h
+@@ -0,0 +1,9 @@
++#import <Foundation/Foundation.h>
++
++/*
++ * Temporary Darling/Codex experiment.
++ * Minimal ABI-compatible MTLLogStateDescriptor declaration.
++ */
++
++@interface MTLLogStateDescriptor : NSObject
++@end
+diff --git a/include/Metal/MTLVertexAttributeDescriptor.h b/include/Metal/MTLVertexAttributeDescriptor.h
+new file mode 100644
+index 0000000000000000000000000000000000000000..cbbffc81d7148407d2fe34e0dce3516b3608776e
+--- /dev/null
++++ b/include/Metal/MTLVertexAttributeDescriptor.h
+@@ -0,0 +1,9 @@
++#import <Foundation/Foundation.h>
++
++/*
++ * Temporary Darling/Codex experiment.
++ * Minimal ABI-compatible MTLVertexAttributeDescriptor declaration.
++ */
++
++@interface MTLVertexAttributeDescriptor : NSObject
++@end
+diff --git a/include/Metal/MTLVertexBufferLayoutDescriptor.h b/include/Metal/MTLVertexBufferLayoutDescriptor.h
+new file mode 100644
+index 0000000000000000000000000000000000000000..cde5520ca0d8a1b0c1549cf529a44da6b0d21024
+--- /dev/null
++++ b/include/Metal/MTLVertexBufferLayoutDescriptor.h
+@@ -0,0 +1,9 @@
++#import <Foundation/Foundation.h>
++
++/*
++ * Temporary Darling/Codex experiment.
++ * Minimal ABI-compatible MTLVertexBufferLayoutDescriptor declaration.
++ */
++
++@interface MTLVertexBufferLayoutDescriptor : NSObject
++@end
+diff --git a/include/Metal/Metal.h b/include/Metal/Metal.h
+index 3c63a1d99eb16974eb48c19b1d810d74b4201b2c..5653a77acfad9d509ce4b664b6e272783eb7cf68 100644
+--- a/include/Metal/Metal.h
++++ b/include/Metal/Metal.h
+@@ -1,3 +1,4 @@
++#import <Metal/MTLCommonCounters.h>
+ // SPDX-FileCopyrightText: 2026 Darling Developers
+ // SPDX-License-Identifier: MPL-2.0
+ 
+@@ -5,6 +6,16 @@
+ #define _METAL_METAL_H_
+ 
+ #import <Metal/MTLBuffer.h>
++#import <Metal/MTLArgumentDescriptor.h>
++#import <Metal/MTLBlitPassDescriptor.h>
++#import <Metal/MTLCaptureDescriptor.h>
++#import <Metal/MTLCommandQueueDescriptor.h>
++#import <Metal/MTLCounterSampleBufferDescriptor.h>
++#import <Metal/MTLFunctionConstantValues.h>
++#import <Metal/MTLIndirectCommandBufferDescriptor.h>
++#import <Metal/MTLLogStateDescriptor.h>
++#import <Metal/MTLVertexAttributeDescriptor.h>
++#import <Metal/MTLVertexBufferLayoutDescriptor.h>
+ #import <Metal/MTLCommandBuffer.h>
+ #import <Metal/MTLCommandEncoder.h>
+ #import <Metal/MTLCommandQueue.h>
+@@ -29,3 +40,11 @@
+ #import <Metal/MTLVertexDescriptor.h>
+ 
+ #endif // _METAL_METAL_H_
++
++
++
++
++
++
++
++
+diff --git a/src/Metal/MTLArgumentDescriptor.mm b/src/Metal/MTLArgumentDescriptor.mm
+new file mode 100644
+index 0000000000000000000000000000000000000000..5d8b8b56bd3498454a47b8745035061d33be17be
+--- /dev/null
++++ b/src/Metal/MTLArgumentDescriptor.mm
+@@ -0,0 +1,41 @@
++#import <Metal/MTLArgumentDescriptor.h>
++
++/*
++ * Temporary Darling/Codex experiment.
++ * Minimal ABI-compatible MTLArgumentDescriptor stub.
++ * This does not implement real Metal argument-buffer behavior.
++ */
++
++@implementation MTLArgumentDescriptor
++
+++ (instancetype)argumentDescriptor {
++    return [[[self alloc] init] autorelease];
++}
++
++- (id)init {
++    self = [super init];
++    if (self) {
++        _arrayLength = 1;
++    }
++    return self;
++}
++
++- (NSUInteger)dataType { return _dataType; }
++- (void)setDataType:(NSUInteger)value { _dataType = value; }
++
++- (NSUInteger)index { return _index; }
++- (void)setIndex:(NSUInteger)value { _index = value; }
++
++- (NSUInteger)arrayLength { return _arrayLength; }
++- (void)setArrayLength:(NSUInteger)value { _arrayLength = value; }
++
++- (NSUInteger)access { return _access; }
++- (void)setAccess:(NSUInteger)value { _access = value; }
++
++- (NSUInteger)textureType { return _textureType; }
++- (void)setTextureType:(NSUInteger)value { _textureType = value; }
++
++- (NSUInteger)constantBlockAlignment { return _constantBlockAlignment; }
++- (void)setConstantBlockAlignment:(NSUInteger)value { _constantBlockAlignment = value; }
++
++@end
+diff --git a/src/Metal/MTLBlitPassDescriptor.mm b/src/Metal/MTLBlitPassDescriptor.mm
+new file mode 100644
+index 0000000000000000000000000000000000000000..74681b1670504b9db6288d5dbc26eff9d6ab77f5
+--- /dev/null
++++ b/src/Metal/MTLBlitPassDescriptor.mm
+@@ -0,0 +1,15 @@
++#import <Metal/MTLBlitPassDescriptor.h>
++
++/*
++ * Temporary Darling/Codex experiment.
++ * Minimal ABI-compatible MTLBlitPassDescriptor stub.
++ * This does not implement real Metal blit-pass behavior.
++ */
++
++@implementation MTLBlitPassDescriptor
++
+++ (instancetype)blitPassDescriptor {
++    return [[[self alloc] init] autorelease];
++}
++
++@end
+diff --git a/src/Metal/MTLCaptureDescriptor.mm b/src/Metal/MTLCaptureDescriptor.mm
+new file mode 100644
+index 0000000000000000000000000000000000000000..deb22e852c733c0cc00daac37da54fb14e1c50aa
+--- /dev/null
++++ b/src/Metal/MTLCaptureDescriptor.mm
+@@ -0,0 +1,10 @@
++#import <Metal/MTLCaptureDescriptor.h>
++
++/*
++ * Temporary Darling/Codex experiment.
++ * Minimal ABI-compatible MTLCaptureDescriptor stub.
++ * This does not implement real Metal behavior.
++ */
++
++@implementation MTLCaptureDescriptor
++@end
+diff --git a/src/Metal/MTLCommandQueueDescriptor.mm b/src/Metal/MTLCommandQueueDescriptor.mm
+new file mode 100644
+index 0000000000000000000000000000000000000000..f562be65fb8a3cba3c922c936bf0d3f2d05888fd
+--- /dev/null
++++ b/src/Metal/MTLCommandQueueDescriptor.mm
+@@ -0,0 +1,10 @@
++#import <Metal/MTLCommandQueueDescriptor.h>
++
++/*
++ * Temporary Darling/Codex experiment.
++ * Minimal ABI-compatible MTLCommandQueueDescriptor stub.
++ * This does not implement real Metal behavior.
++ */
++
++@implementation MTLCommandQueueDescriptor
++@end
+diff --git a/src/Metal/MTLCommonCounters.mm b/src/Metal/MTLCommonCounters.mm
+new file mode 100644
+index 0000000000000000000000000000000000000000..2a7167f56b68ebb71cd2521a7106f9efef06ee03
+--- /dev/null
++++ b/src/Metal/MTLCommonCounters.mm
+@@ -0,0 +1,17 @@
++#import <Foundation/Foundation.h>
++
++/*
++ * Temporary Darling/Codex experiment.
++ * Minimal ABI constants for Metal timestamp counter set/counter.
++ * This does not implement real GPU counter sampling behavior.
++ */
++
++extern "C" {
++
++__attribute__((visibility("default"), used))
++NSString * MTLCommonCounterSetTimestamp = @"timestamp";
++
++__attribute__((visibility("default"), used))
++NSString * MTLCommonCounterTimestamp = @"timestamp";
++
++}
+diff --git a/src/Metal/MTLCounterSampleBufferDescriptor.mm b/src/Metal/MTLCounterSampleBufferDescriptor.mm
+new file mode 100644
+index 0000000000000000000000000000000000000000..942ae35ac16ad69595225c9e3e688f6699262260
+--- /dev/null
++++ b/src/Metal/MTLCounterSampleBufferDescriptor.mm
+@@ -0,0 +1,10 @@
++#import <Metal/MTLCounterSampleBufferDescriptor.h>
++
++/*
++ * Temporary Darling/Codex experiment.
++ * Minimal ABI-compatible MTLCounterSampleBufferDescriptor stub.
++ * This does not implement real Metal behavior.
++ */
++
++@implementation MTLCounterSampleBufferDescriptor
++@end
+diff --git a/src/Metal/MTLFunctionConstantValues.mm b/src/Metal/MTLFunctionConstantValues.mm
+new file mode 100644
+index 0000000000000000000000000000000000000000..264e8ab7aead093595ee368109a8a8fa78b55bbf
+--- /dev/null
++++ b/src/Metal/MTLFunctionConstantValues.mm
+@@ -0,0 +1,10 @@
++#import <Metal/MTLFunctionConstantValues.h>
++
++/*
++ * Temporary Darling/Codex experiment.
++ * Minimal ABI-compatible MTLFunctionConstantValues stub.
++ * This does not implement real Metal behavior.
++ */
++
++@implementation MTLFunctionConstantValues
++@end
+diff --git a/src/Metal/MTLIndirectCommandBufferDescriptor.mm b/src/Metal/MTLIndirectCommandBufferDescriptor.mm
+new file mode 100644
+index 0000000000000000000000000000000000000000..79f621b3082f9aa21f5a4a74f92942ede2633ded
+--- /dev/null
++++ b/src/Metal/MTLIndirectCommandBufferDescriptor.mm
+@@ -0,0 +1,10 @@
++#import <Metal/MTLIndirectCommandBufferDescriptor.h>
++
++/*
++ * Temporary Darling/Codex experiment.
++ * Minimal ABI-compatible MTLIndirectCommandBufferDescriptor stub.
++ * This does not implement real Metal behavior.
++ */
++
++@implementation MTLIndirectCommandBufferDescriptor
++@end
+diff --git a/src/Metal/MTLLogStateDescriptor.mm b/src/Metal/MTLLogStateDescriptor.mm
+new file mode 100644
+index 0000000000000000000000000000000000000000..c858fee6c57d136ca0a26ad72ee60e3d5c299d4a
+--- /dev/null
++++ b/src/Metal/MTLLogStateDescriptor.mm
+@@ -0,0 +1,10 @@
++#import <Metal/MTLLogStateDescriptor.h>
++
++/*
++ * Temporary Darling/Codex experiment.
++ * Minimal ABI-compatible MTLLogStateDescriptor stub.
++ * This does not implement real Metal behavior.
++ */
++
++@implementation MTLLogStateDescriptor
++@end
+diff --git a/src/Metal/MTLVertexAttributeDescriptor.mm b/src/Metal/MTLVertexAttributeDescriptor.mm
+new file mode 100644
+index 0000000000000000000000000000000000000000..0192c7a739dca8584d793d691b118f5dacabb46a
+--- /dev/null
++++ b/src/Metal/MTLVertexAttributeDescriptor.mm
+@@ -0,0 +1,10 @@
++#import <Metal/MTLVertexAttributeDescriptor.h>
++
++/*
++ * Temporary Darling/Codex experiment.
++ * Minimal ABI-compatible MTLVertexAttributeDescriptor stub.
++ * This does not implement real Metal behavior.
++ */
++
++@implementation MTLVertexAttributeDescriptor
++@end
+diff --git a/src/Metal/MTLVertexBufferLayoutDescriptor.mm b/src/Metal/MTLVertexBufferLayoutDescriptor.mm
+new file mode 100644
+index 0000000000000000000000000000000000000000..972b850ee6325bacaf8e90cfb91bd93496731d1e
+--- /dev/null
++++ b/src/Metal/MTLVertexBufferLayoutDescriptor.mm
+@@ -0,0 +1,10 @@
++#import <Metal/MTLVertexBufferLayoutDescriptor.h>
++
++/*
++ * Temporary Darling/Codex experiment.
++ * Minimal ABI-compatible MTLVertexBufferLayoutDescriptor stub.
++ * This does not implement real Metal behavior.
++ */
++
++@implementation MTLVertexBufferLayoutDescriptor
++@end
+diff --git a/src/Metal/Metal.mm b/src/Metal/Metal.mm
+index dfe5174d84a9807c1b142374e2b4a7a06fd96070..9fa90ff74c9c4dfad15810b087c06bc3fd8ceabb 100644
+--- a/src/Metal/Metal.mm
++++ b/src/Metal/Metal.mm
+@@ -1,3 +1,4 @@
++#import <Metal/MTLArgumentDescriptor.h>
+ // SPDX-FileCopyrightText: 2026 Darling Developers
+ // SPDX-License-Identifier: MPL-2.0
+ 
+@@ -40,3 +41,17 @@ static void finitMetal(void) {
+ };
+ 
+ #endif
++
++
++/*
++ * Temporary Darling/Codex experiment.
++ * Keep MTLArgumentDescriptor ObjC metadata from being stripped.
++ */
++extern "C" __attribute__((visibility("default")))
++void *DarlingKeepMTLArgumentDescriptorClass(void) {
++    return (void *)[MTLArgumentDescriptor class];
++}
++
++
++
++
